@@ -1,0 +1,76 @@
+# TrendRadar 配置修改清单
+# 用法：Fork sansan0/TrendRadar 后，将本目录的 ai_interests.txt 与 frequency_words.txt
+# 覆盖到 config/，再按下面标注修改 config/config.yaml 中对应键（只改这些键，其余保持默认）。
+
+# 1. 热榜来源：保留权威与财经平台，去掉娱乐向平台
+platforms:
+  enabled: true
+  sources:
+    - { id: "wallstreetcn-hot", name: "华尔街见闻", expected_domain: "wallstreetcn.com" }
+    - { id: "cls-hot", name: "财联社热门", expected_domain: "cls.cn" }
+    - { id: "thepaper", name: "澎湃新闻", expected_domain: "thepaper.cn" }
+    - { id: "toutiao", name: "今日头条", expected_domain: "toutiao.com" }
+    - { id: "baidu", name: "百度热搜", expected_domain: "baidu.com" }
+    - { id: "zhihu", name: "知乎", expected_domain: "zhihu.com" }
+    - { id: "weibo", name: "微博", expected_domain: "weibo.com" }
+
+# 2. RSS 源：把默认的科技博客换成海外政经专业源（整块替换 rss.feeds）
+rss:
+  enabled: true
+  freshness_filter:
+    enabled: true
+    max_age_days: 1
+  feeds:
+    - { id: "bbg-economics", name: "Bloomberg Economics", url: "https://www.bloomberg.com/feeds/economics/news.rss" }
+    - { id: "bbg-markets", name: "Bloomberg Markets", url: "https://www.bloomberg.com/feeds/markets/news.rss" }
+    - { id: "bbg-politics", name: "Bloomberg Politics", url: "https://www.bloomberg.com/feeds/politics/news.rss" }
+    - { id: "bbg-opinion", name: "Bloomberg Opinion", url: "https://www.bloomberg.com/feeds/bview/news.rss" }
+    - { id: "bbg-businessweek", name: "Bloomberg Businessweek", url: "https://www.bloomberg.com/feeds/businessweek/news.rss" }
+    - { id: "reuters-business", name: "Reuters Business", url: "https://feeds.reuters.com/reuters/businessNews" }
+    - { id: "gnews-bloomberg", name: "Google News / Bloomberg", url: "https://news.google.com/rss/search?q=when:24h+site:bloomberg.com&hl=en-US&gl=US&ceid=US:en" }
+
+# 3. 筛选改为 AI 兴趣模式
+filter:
+  method: "ai"
+  priority_sort_enabled: true
+
+ai_filter:
+  min_score: 0.7
+  reclassify_threshold: 0.6
+
+# 4. 模型与密钥（密钥只放环境变量 / GitHub Secrets，不要写进文件）
+ai:
+  model: "deepseek/deepseek-flash"
+  api_key: ""
+
+# 5. 报告与推送：只生成网页汇总，不刷屏推送
+report:
+  mode: "daily"
+  display_mode: "platform"
+  max_news_per_keyword: 0
+
+notification:
+  enabled: false
+
+ai_analysis:
+  enabled: true
+  include_rss: true
+  max_news_for_analysis: 120
+
+# TrendRadar 原生 ai_translation 只翻译推送标题，不含摘要；
+# 标题 + 摘要中文翻译由 collect.py 的 translate_items 完成（同样只需 AI_API_KEY）
+ai_translation:
+  enabled: true
+  language: "中文"
+
+storage:
+  formats:
+    sqlite: true
+    txt: false
+    html: true
+
+# GitHub Actions 需要设置的 Secrets（仅 AI 模式需要）：
+#   AI_API_KEY         DeepSeek / OpenAI 兼容服务的密钥
+#   AI_MODEL           可选，默认 deepseek/deepseek-flash
+# 运行命令：uv sync --frozen --no-dev && uv run python -m trendradar
+# 生成的 index.html 可直接部署到 GitHub Pages 或 Cloudflare Pages。
