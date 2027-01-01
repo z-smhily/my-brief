@@ -316,9 +316,9 @@ def main():
             seen.add(k)
             unique.append(i)
 
-    api_key = os.environ.get("AI_API_KEY", "")
-    api_base = os.environ.get("AI_API_BASE", "https://api.deepseek.com/v1")
-    model = os.environ.get("AI_MODEL", "deepseek-chat")
+    api_key = os.environ.get("AI_API_KEY", "").strip()
+    api_base = os.environ.get("AI_API_BASE", "").strip() or "https://api.deepseek.com/v1"
+    model = os.environ.get("AI_MODEL", "").strip() or "deepseek-chat"
     if api_key and not args.no_ai:
         unique = ai_score(unique, api_key, api_base, model)
 
