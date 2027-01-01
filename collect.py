@@ -43,8 +43,8 @@ RSS_FEEDS = [
      "url": "https://www.bloomberg.com/feeds/bview/news.rss"},
     {"id": "bbg-businessweek", "name": "Bloomberg Businessweek", "region": "global", "category": "趋势",
      "url": "https://www.bloomberg.com/feeds/businessweek/news.rss"},
-    {"id": "reuters-business", "name": "Reuters Business", "region": "global", "category": "经济",
-     "url": "https://feeds.reuters.com/reuters/businessNews"},
+    {"id": "gnews-reuters", "name": "Google News / Reuters", "region": "global", "category": "经济",
+     "url": "https://news.google.com/rss/search?q=when:24h+site:reuters.com&hl=en-US&gl=US&ceid=US:en"},
     {"id": "gnews-bloomberg", "name": "Google News / Bloomberg", "region": "global", "category": "经济",
      "url": "https://news.google.com/rss/search?q=when:24h+site:bloomberg.com&hl=en-US&gl=US&ceid=US:en"},
 ]
@@ -79,9 +79,13 @@ CATEGORY_KEYWORDS = [
 
 # 全局排除词：命中即丢弃
 BLOCK_WORDS = [
-    "明星", "八卦", "绯闻", "带货", "直播卖货", "抽奖", "福利", "广告", "推广", "软文",
+    "明星", "八卦", "绯闻", "恋情", "带货", "直播卖货", "抽奖", "福利", "广告", "推广", "软文",
     "震惊", "太可怕", "竟然", "标题党", "吃瓜", "综艺", "粉丝", "塌房", "球赛", "比分",
+    "好莱坞", "电影", "票房", "演员", "歌手", "演唱会", "电视剧", "导演", "网红", "选秀",
+    "NBA", "足球", "电竞", "旅游打卡", "美食探店",
     "sponsored", "advertisement", "podcast", "video", "listen to", "watch",
+    "hollywood", "actor", "actress", "celebrity", "box office", "movie", "film",
+    "oscar", "grammy", "concert", "album", "singer", "musician", "sport", "nba",
 ]
 
 # 中文热榜兴趣白名单（命中任意一个才保留）
@@ -91,8 +95,10 @@ CN_INTEREST_WORDS = [
     "趋势", "报告", "消费", "科技", "AI", "产业", "监管", "楼市", "股市", "安全", "气候",
 ]
 
-MAX_PER_CATEGORY = 12
-MAX_PER_SOURCE = 8
+# 中文热点优先，给中文与海外分别设配额，避免海外 RSS 挤占中文热榜名额
+MAX_CN_PER_CATEGORY = 8
+MAX_GLOBAL_PER_CATEGORY = 5
+MAX_PER_SOURCE = 5
 
 
 def fetch(url, timeout=12):
@@ -316,22 +322,29 @@ def main():
     if api_key and not args.no_ai:
         unique = ai_score(unique, api_key, api_base, model)
 
-    # 按板块限额裁剪，保持来源多样性
+    # 按板块分别给中文与海外设配额，再交错排列；中文热点优先，海外政经作补充
     buckets = {}
     for i in unique:
         buckets.setdefault(i["category"], []).append(i)
     final = []
     for cat in ["时政", "经济", "社会", "趋势", "国际"]:
+        picked = {"cn": [], "global": []}
         per_source = {}
-        count = 0
         for i in buckets.get(cat, []):
-            if count >= MAX_PER_CATEGORY:
-                break
+            region_key = "cn" if i["region"] == "cn" else "global"
+            cap = MAX_CN_PER_CATEGORY if region_key == "cn" else MAX_GLOBAL_PER_CATEGORY
+            if len(picked[region_key]) >= cap:
+                continue
             if per_source.get(i["source"], 0) >= MAX_PER_SOURCE:
                 continue
             per_source[i["source"]] = per_source.get(i["source"], 0) + 1
-            final.append(i)
-            count += 1
+            picked[region_key].append(i)
+        cn, gl = picked["cn"], picked["global"]
+        for idx in range(max(len(cn), len(gl))):
+            if idx < len(cn):
+                final.append(cn[idx])
+            if idx < len(gl):
+                final.append(gl[idx])
 
     # 仅对最终展示的海外条目翻译标题与摘要
     if api_key and not args.no_translate:
