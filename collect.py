@@ -172,8 +172,9 @@ MAX_GLOBAL_PER_CATEGORY = 3
 MAX_CN_PER_SOURCE = 6
 MAX_GLOBAL_PER_SOURCE = 2
 GLOBAL_SHARE_MAX = 0.30
-AI_MIN_SCORE_CN = 0.55
-AI_MIN_SCORE_GLOBAL = 0.80
+AI_MIN_SCORE_CN = 0.50
+AI_MIN_SCORE_GLOBAL = 0.75
+MIN_KEEP = 64
 DEFAULT_MAX_AGE_HOURS = 48
 
 # 信源优先级：数值越大越先入选（官方政策原文 > 官方媒体 > 持牌财经媒体 > 商业平台）
@@ -421,35 +422,52 @@ def call_llm_json(endpoint, api_key, model, prompt, timeout=60):
 
 
 def ai_score(items, api_key, api_base, model):
-    """可选的 AI 兴趣打分，分批调用，单批失败回退规则结果。"""
+    """可选的 AI 兴趣打分：达标即留，不足 MIN_KEEP 时按分数从高到低补足，避免哪天打分收紧导致内容过少。"""
     endpoint = api_base.rstrip("/") + "/chat/completions"
     profile = Path(__file__).with_name("config") / "ai_interests.txt"
     interests = profile.read_text(encoding="utf-8") if profile.exists() else "政治、经济、社会、趋势、国际局势"
     cat_names = "/".join(c for c, _ in CATEGORY_KEYWORDS)
     valid_cats = {c for c, _ in CATEGORY_KEYWORDS}
-    result = []
+    scored = []
     for start in range(0, len(items), 50):
         batch = items[start:start + 50]
         cand = [{"id": i["id"], "title": i["title"], "summary": (i["summary"] or "")[:120]} for i in batch]
-        prompt = ("你是个人新闻筛选助手。根据用户兴趣，给每条新闻打 0-1 的相关度分数并归入"
+        prompt = ("你是个人新闻筛选助手。按用户兴趣给每条新闻打 0-1 相关度分数，并归入"
                   "「" + cat_names + "」之一，只返回 JSON 数组，字段为 id, score, category。\n"
+                  "打分口径：0.85-1.0 必看（重大政策、权威解读、强相关）；0.65-0.85 值得一看；"
+                  "0.45-0.65 有参考价值；0.2-0.45 边缘；0.2 以下无关或娱乐营销。\n"
+                  "注意：国内官方媒体、政策文件、专家解读普遍给 0.7 以上；不要因为标题四平八稳就压低官方政策类分数。\n"
                   "兴趣：" + interests[:1500] + "\n候选：" + json.dumps(cand, ensure_ascii=False))
         try:
             scores = call_llm_json(endpoint, api_key, model, prompt)
             by_id = {s["id"]: s for s in scores if "id" in s}
         except Exception as e:
             print(f"[warn] AI 打分第 {start // 50 + 1} 批回退规则: {e}", file=sys.stderr)
-            result.extend(batch)
+            scored.extend((0.7, 0.0, i) for i in batch)
             continue
         for i in batch:
             s = by_id.get(i["id"])
+            if s and s.get("category") in valid_cats:
+                i["category"] = s["category"]
+            if not s:
+                scored.append((0.6, 0.0, i))
+                continue
             need = AI_MIN_SCORE_GLOBAL if i["region"] == "global" else AI_MIN_SCORE_CN
-            if not s or float(s.get("score", 0)) >= need:
-                if s and s.get("category") in valid_cats:
-                    i["category"] = s["category"]
-                result.append(i)
-    print(f"[ok] AI 打分保留 {len(result)}/{len(items)} 条")
-    return result
+            scored.append((float(s.get("score", 0) or 0), need, i))
+
+    bins = {"≥0.8": 0, "0.6-0.8": 0, "0.5-0.6": 0, "0.4-0.5": 0, "<0.4": 0}
+    for s, _, _ in scored:
+        k = "≥0.8" if s >= 0.8 else "0.6-0.8" if s >= 0.6 else "0.5-0.6" if s >= 0.5 else "0.4-0.5" if s >= 0.4 else "<0.4"
+        bins[k] += 1
+    print("[ok] AI 分数分布:", bins)
+
+    kept = [x for x in scored if x[0] >= x[1]]
+    rest = [x for x in scored if x[0] < x[1]]
+    if len(kept) < MIN_KEEP:
+        rest.sort(key=lambda x: -x[0])
+        kept.extend(rest[:MIN_KEEP - len(kept)])
+    print(f"[ok] AI 打分保留 {len(kept)}/{len(items)} 条（达标 {sum(1 for x in scored if x[0] >= x[1])}）")
+    return [i for _, _, i in kept]
 
 
 def translate_batch(batch, endpoint, api_key, model):
