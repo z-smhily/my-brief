@@ -48,7 +48,14 @@
     font-size: 12px; cursor: pointer; white-space: nowrap;
   }
   .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .tools { margin-top: 8px; display: flex; justify-content: flex-end; gap: 10px; }
+  .tools { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tools-right { display: flex; gap: 10px; }
+  .fav-entry {
+    border: 1px solid #f2d9a6; background: #fff9ee; color: #b97d10;
+    border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .fav-entry.on { background: #df9a18; border-color: #df9a18; color: #fff; }
   .mini {
     border: none; background: transparent; color: var(--accent);
     font-size: 11px; cursor: pointer; padding: 2px 4px;
@@ -105,7 +112,10 @@
     <div class="meta" id="meta">个人知识简报 · 只列标题与摘要，点击直达原文</div>
     <input class="search" id="q" type="search" placeholder="搜索标题、来源或摘要">
     <div class="tabs" id="tabs"></div>
-    <div class="tools"><button class="mini" id="reload">刷新</button><button class="mini" id="toggle-en">显示英文原题</button></div>
+    <div class="tools">
+      <button class="fav-entry" id="fav-entry">☆ 收藏 0</button>
+      <span class="tools-right"><button class="mini" id="reload">刷新</button><button class="mini" id="toggle-en">显示英文原题</button></span>
+    </div>
   </div>
 </header>
 
@@ -163,16 +173,29 @@ function el(tag, cls, text) {
   return n;
 }
 
+function syncFavEntry() {
+  const b = document.getElementById("fav-entry");
+  b.textContent = (active === FAV_TAB ? "★" : "☆") + " 收藏 " + favMap.size;
+  b.classList.toggle("on", active === FAV_TAB);
+}
+
 function renderTabs() {
   const box = document.getElementById("tabs");
   box.innerHTML = "";
-  [...CATS, FAV_TAB].forEach(c => {
-    const n = c === "全部" ? ITEMS.length : (c === FAV_TAB ? favMap.size : ITEMS.filter(i => i.category === c).length);
+  CATS.forEach(c => {
+    const n = c === "全部" ? ITEMS.length : ITEMS.filter(i => i.category === c).length;
     const b = el("button", "tab" + (c === active ? " on" : ""), c + " " + n);
     b.onclick = () => { active = c; renderTabs(); renderList(); };
     box.appendChild(b);
   });
+  syncFavEntry();
 }
+
+document.getElementById("fav-entry").onclick = () => {
+  active = active === FAV_TAB ? "全部" : FAV_TAB;
+  renderTabs();
+  renderList();
+};
 
 function renderList() {
   const box = document.getElementById("list");
