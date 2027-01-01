@@ -14,6 +14,7 @@
 
 import argparse
 import email.utils
+import hashlib
 import html
 import json
 import os
@@ -207,7 +208,7 @@ def read_rss(feed):
                 continue
             cat = classify(title, summary, feed["category"])
             out.append({
-                "id": feed["id"] + "-" + norm_key(title)[:12],
+                "id": feed["id"] + "-" + hashlib.md5(norm_key(title).encode("utf-8")).hexdigest()[:12],
                 "category": cat,
                 "source": feed["name"],
                 "region": feed["region"],
@@ -241,7 +242,7 @@ def read_hotlist(platform):
                 continue
             cat = classify(title, "", "时政")
             out.append({
-                "id": platform["id"] + "-" + str(idx),
+                "id": platform["id"] + "-" + hashlib.md5(norm_key(title).encode("utf-8")).hexdigest()[:12],
                 "category": cat,
                 "source": platform["name"],
                 "region": "cn",
