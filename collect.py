@@ -34,6 +34,17 @@ NEWSNOW_API = "https://newsnow.busiyi.world/api/s"
 
 # 海外专业信源：白名单源，信任其编辑质量，只做黑名单与去重
 RSS_FEEDS = [
+    # 国内官方媒体：中国新闻网（官方通讯社，直链原文），作为国内时政/财经/政策主力
+    {"id": "chinanews-china", "name": "中国新闻网·时政", "region": "cn", "category": "时政",
+     "url": "http://www.chinanews.com.cn/rss/china.xml", "max_age_hours": 48},
+    {"id": "chinanews-fin", "name": "中国新闻网·财经", "region": "cn", "category": "经济",
+     "url": "http://www.chinanews.com.cn/rss/finance.xml", "max_age_hours": 48},
+    {"id": "chinanews-world", "name": "中国新闻网·国际", "region": "cn", "category": "国际",
+     "url": "http://www.chinanews.com.cn/rss/world.xml", "max_age_hours": 48},
+    {"id": "chinanews-scroll", "name": "中国新闻网·即时", "region": "cn", "category": "时政",
+     "url": "http://www.chinanews.com.cn/rss/scroll-news.xml", "max_age_hours": 48,
+     "require_interest": True},
+
     {"id": "bbg-economics", "name": "Bloomberg Economics", "region": "global", "category": "经济",
      "url": "https://www.bloomberg.com/feeds/economics/news.rss"},
     {"id": "bbg-markets", "name": "Bloomberg Markets", "region": "global", "category": "经济",
@@ -57,8 +68,10 @@ RSS_FEEDS = [
 
     # 调研报告 / 机构研究
     {"id": "gnews-research-en", "name": "Google News / 机构报告", "region": "global", "category": "研报",
+     "max_age_hours": 24 * 9,
      "url": "https://news.google.com/rss/search?q=when:7d+IMF+report+OR+OECD+outlook+OR+survey&hl=en-US&gl=US&ceid=US:en"},
     {"id": "gnews-research-cn", "name": "Google News / 中文研报", "region": "cn", "category": "研报",
+     "max_age_hours": 24 * 9,
      "url": "https://news.google.com/rss/search?q=when:7d+研报+OR+调研报告+OR+白皮书&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"},
 
     # 股市 / 加密货币 / 期货大宗行情
@@ -129,12 +142,62 @@ CN_INTEREST_WORDS = [
     "观点", "评论", "社论", "专栏", "研报", "调研", "白皮书", "券商", "展望", "预测",
     "行情", "股价", "指数", "大盘", "收盘", "涨跌", "期货", "原油", "黄金", "比特币",
     "加密货币", "数字资产", "美股", "A股", "港股", "coin", "bitcoin", "crypto",
+    "解读", "答记者问", "吹风会", "发布会", "专家", "首席", "新规", "新政", "办法",
+    "意见", "通知", "规划", "方案", "措施", "改革", "开放", "民营", "制造业", "地方债",
 ]
 
-# 中文热点优先，给中文与海外分别设配额，避免海外 RSS 挤占中文热榜名额
-MAX_CN_PER_CATEGORY = 8
-MAX_GLOBAL_PER_CATEGORY = 5
-MAX_PER_SOURCE = 5
+# 海外只保留重大 / 高热度事件（命中任意一个才可能入选）
+GLOBAL_MAJOR_WORDS = [
+    "war", "invasion", "ceasefire", "truce", "missile", "airstrike", "drone attack", "nuclear",
+    "coup", "martial law", "terror", "explosion", "hostage",
+    "sanction", "tariff", "trade war", "embargo", "export ban", "export control",
+    "election", "landslide victory", "referendum", "impeach", "resign", "coalition",
+    "central bank", "federal reserve", "fed ", "rate cut", "rate hike", "rate decision",
+    "interest rate", "ecb", "boj", "bank of england",
+    "recession", "default", "debt ceiling", "government shutdown", "bailout", "bankruptcy",
+    "crash", "plunge", "plummet", "slump", "selloff", "sell-off", "surge", "soar",
+    "record high", "all-time high", "record low", "meltdown", "panic",
+    "stimulus", "bailout package", "budget", "deficit",
+    "opec", "emergency", "summit", "g7", "g20", "nato", "imf", "world bank", "wto", "un security council",
+    "gdp", "inflation", "cpi", "payrolls", "jobs report", "unemployment rate", "pmi",
+    "bitcoin", "ethereum", "crypto", "stablecoin", "etf approval", "halving", "exchange collapse",
+    "oil price", "crude", "gold price", "futures", "commodities", "treasury yield", "bond yield",
+    "dollar", "yuan", "renminbi", "currency", "stock market", "wall street", "nasdaq", "s&p",
+    "earthquake", "hurricane", "typhoon", "pandemic", "outbreak", "plane crash", "flight",
+]
+
+# 国内 70% / 海外 30%；国内以官方媒体与政策解读为主，海外只留重大事件
+MAX_CN_PER_CATEGORY = 14
+MAX_GLOBAL_PER_CATEGORY = 3
+MAX_CN_PER_SOURCE = 6
+MAX_GLOBAL_PER_SOURCE = 2
+GLOBAL_SHARE_MAX = 0.30
+AI_MIN_SCORE_CN = 0.55
+AI_MIN_SCORE_GLOBAL = 0.80
+DEFAULT_MAX_AGE_HOURS = 48
+
+# 信源优先级：数值越大越先入选（官方政策原文 > 官方媒体 > 持牌财经媒体 > 商业平台）
+SOURCE_PRIORITY = {
+    "中国政府网": 100,
+    "中国新闻网·财经": 92,
+    "中国新闻网·时政": 90,
+    "财联社": 86,
+    "华尔街见闻": 84,
+    "中国新闻网·国际": 82,
+    "中国新闻网·即时": 74,
+    "澎湃新闻": 66,
+    "今日头条": 56,
+    "百度热搜": 50,
+    "知乎": 46,
+    "微博": 40,
+}
+DEFAULT_SOURCE_PRIORITY = 55
+
+# 中国政府网政策文件库接口（国务院文件 / 部门文件）
+GOVCN_API = "https://sousuo.www.gov.cn/search-gov/data"
+GOVCN_TYPES = ["zhengcelibrary_gw", "zhengcelibrary_bm"]
+GOVCN_KEYWORDS = ["经济", "金融", "财政", "产业", "消费", "就业", "民营经济", "科技"]
+GOVCN_MAX_AGE_DAYS = 14
 
 
 def fetch(url, timeout=12):
@@ -180,6 +243,33 @@ def to_cn_time(pub_date):
         return datetime.now(TZ_CN).strftime("%H:%M")
 
 
+def parse_ts(s):
+    """解析 RSS 的多种日期格式，失败返回 None。"""
+    if not s:
+        return None
+    s = s.strip()
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%Y.%m.%d"):
+        try:
+            return datetime.strptime(s, fmt).replace(tzinfo=TZ_CN).timestamp()
+        except Exception:
+            continue
+    try:
+        dt = email.utils.parsedate_to_datetime(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        return None
+
+
+def is_major_global(item):
+    """海外条目只保留重大 / 高热度事件。"""
+    if item.get("region") == "cn":
+        return True
+    text = (item.get("title", "") + " " + item.get("summary", "")).lower()
+    return any(w in text for w in GLOBAL_MAJOR_WORDS)
+
+
 def norm_key(title):
     return re.sub(r"[\s\W_]+", "", title.lower())[:40]
 
@@ -192,6 +282,8 @@ def read_rss(feed):
         items = root.findall(".//item")
         if not items:
             items = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+        max_age = feed.get("max_age_hours", DEFAULT_MAX_AGE_HOURS) * 3600
+        now_ts = datetime.now(timezone.utc).timestamp()
         for node in items[:30]:
             def get(name):
                 e = node.find(name)
@@ -205,6 +297,12 @@ def read_rss(feed):
             summary = clean_text(get("description") or get("summary"))
             pub = get("pubDate") or get("published") or get("updated")
             if not title or not link.startswith("http") or is_blocked(title):
+                continue
+            ts = parse_ts(pub)
+            if ts and now_ts - ts > max_age:
+                continue
+            if feed.get("require_interest") and not any(
+                    w.lower() in title.lower() for w in CN_INTEREST_WORDS):
                 continue
             cat = classify(title, summary, feed["category"])
             out.append({
@@ -220,6 +318,51 @@ def read_rss(feed):
         print(f"[ok] RSS {feed['name']}: {len(out)} 条")
     except Exception as e:
         print(f"[warn] RSS {feed['name']} 失败: {e}", file=sys.stderr)
+    return out
+
+
+def read_govcn_policy():
+    """中国政府网政策文件库：国务院文件与部门文件（最近两周），官方原文直链。"""
+    out = []
+    seen = set()
+    cutoff = datetime.now(timezone.utc).timestamp() - GOVCN_MAX_AGE_DAYS * 86400
+    for doc_type in GOVCN_TYPES:
+        for kw in GOVCN_KEYWORDS:
+            qs = urllib.parse.urlencode({
+                "t": doc_type, "q": kw, "p": 1, "n": 10,
+                "sort": "pubtime", "sortType": 1, "searchfield": "title",
+            })
+            try:
+                data = json.loads(fetch(GOVCN_API + "?" + qs, timeout=12).decode("utf-8"))
+                lst = (data.get("searchVO") or {}).get("listVO") or []
+            except Exception as e:
+                print(f"[warn] 中国政府网 {doc_type}/{kw} 失败: {e}", file=sys.stderr)
+                continue
+            for it in lst:
+                title = clean_text(re.sub(r"</?em>", "", it.get("title", "")))
+                link = (it.get("url") or "").strip()
+                ts = it.get("pubtime") or it.get("ptime") or 0
+                if not title or not link.startswith("http") or is_blocked(title):
+                    continue
+                if ts and ts / 1000 < cutoff:
+                    continue
+                key = norm_key(title)
+                if key in seen:
+                    continue
+                seen.add(key)
+                summary = clean_text(re.sub(r"</?em>", "", it.get("summary", "")))
+                pub_str = (it.get("pubtimeStr") or "").replace(".", "-")
+                out.append({
+                    "id": "govcn-" + hashlib.md5(key.encode("utf-8")).hexdigest()[:12],
+                    "category": classify(title, summary, "时政"),
+                    "source": "中国政府网",
+                    "region": "cn",
+                    "title": title,
+                    "summary": summary,
+                    "time": pub_str[5:] if len(pub_str) >= 10 else pub_str,
+                    "url": link,
+                })
+    print(f"[ok] 中国政府网政策文件: {len(out)} 条")
     return out
 
 
@@ -300,7 +443,8 @@ def ai_score(items, api_key, api_base, model):
             continue
         for i in batch:
             s = by_id.get(i["id"])
-            if not s or float(s.get("score", 0)) >= 0.6:
+            need = AI_MIN_SCORE_GLOBAL if i["region"] == "global" else AI_MIN_SCORE_CN
+            if not s or float(s.get("score", 0)) >= need:
                 if s and s.get("category") in valid_cats:
                     i["category"] = s["category"]
                 result.append(i)
@@ -362,6 +506,7 @@ def main():
         items.extend(read_rss(feed))
     for platform in HOTLIST_PLATFORMS:
         items.extend(read_hotlist(platform))
+    items.extend(read_govcn_policy())
 
     # 去重
     seen = set()
@@ -372,35 +517,63 @@ def main():
             seen.add(k)
             unique.append(i)
 
+    # 海外只留重大 / 高热度事件，国内全留
+    before = len(unique)
+    unique = [i for i in unique if is_major_global(i)]
+    print(f"[ok] 海外重大事件过滤：{before} -> {len(unique)} 条")
+
     api_key = os.environ.get("AI_API_KEY", "").strip()
     api_base = os.environ.get("AI_API_BASE", "").strip() or "https://api.deepseek.com/v1"
     model = os.environ.get("AI_MODEL", "").strip() or "deepseek-chat"
     if api_key and not args.no_ai:
         unique = ai_score(unique, api_key, api_base, model)
 
-    # 按板块分别给中文与海外设配额，再交错排列；中文热点优先，海外政经作补充
+    # 国内约 70%、海外约 30%：按板块分别配额，再按比例裁剪海外，最后中英交错排列
     buckets = {}
     for i in unique:
         buckets.setdefault(i["category"], []).append(i)
-    final = []
+    cn_seq, gl_seq = {}, {}
     for cat, _ in CATEGORY_KEYWORDS:
         picked = {"cn": [], "global": []}
         per_source = {}
-        for i in buckets.get(cat, []):
+        for i in sorted(buckets.get(cat, []),
+                        key=lambda x: -SOURCE_PRIORITY.get(x["source"], DEFAULT_SOURCE_PRIORITY)):
             region_key = "cn" if i["region"] == "cn" else "global"
             cap = MAX_CN_PER_CATEGORY if region_key == "cn" else MAX_GLOBAL_PER_CATEGORY
+            src_cap = MAX_CN_PER_SOURCE if region_key == "cn" else MAX_GLOBAL_PER_SOURCE
             if len(picked[region_key]) >= cap:
                 continue
-            if per_source.get(i["source"], 0) >= MAX_PER_SOURCE:
+            if per_source.get(i["source"], 0) >= src_cap:
                 continue
             per_source[i["source"]] = per_source.get(i["source"], 0) + 1
             picked[region_key].append(i)
-        cn, gl = picked["cn"], picked["global"]
+        cn_seq[cat] = picked["cn"]
+        gl_seq[cat] = picked["global"]
+
+    total = sum(len(v) for v in cn_seq.values()) + sum(len(v) for v in gl_seq.values())
+    max_global = int(total * GLOBAL_SHARE_MAX)
+    excess = sum(len(v) for v in gl_seq.values()) - max_global
+    if excess > 0:
+        # 从优先级最低的板块开始裁剪海外条目（保留经济 / 国际 / 时政 / 观点）
+        for cat in reversed([c for c, _ in CATEGORY_KEYWORDS]):
+            if excess <= 0:
+                break
+            lst = gl_seq[cat]
+            drop = min(excess, len(lst))
+            if drop:
+                del lst[len(lst) - drop:]
+                excess -= drop
+
+    final = []
+    for cat, _ in CATEGORY_KEYWORDS:
+        cn, gl = cn_seq[cat], gl_seq[cat]
         for idx in range(max(len(cn), len(gl))):
             if idx < len(cn):
                 final.append(cn[idx])
             if idx < len(gl):
                 final.append(gl[idx])
+    n_cn = sum(1 for i in final if i["region"] == "cn")
+    print(f"[ok] 板块配额后：共 {len(final)} 条，国内 {n_cn}（{n_cn / max(len(final), 1):.0%}），海外 {len(final) - n_cn}")
 
     # 仅对最终展示的海外条目翻译标题与摘要
     if api_key and not args.no_translate:
@@ -408,7 +581,7 @@ def main():
 
     payload = {
         "updated_at": datetime.now(TZ_CN).strftime("%Y-%m-%d %H:%M (北京时间)"),
-        "source_count": len(RSS_FEEDS) + len(HOTLIST_PLATFORMS),
+        "source_count": len({i["source"] for i in final}),
         "items": final,
     }
     out = Path(args.out_dir)
