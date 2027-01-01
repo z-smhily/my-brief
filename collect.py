@@ -44,6 +44,9 @@ RSS_FEEDS = [
     {"id": "chinanews-scroll", "name": "中国新闻网·即时", "region": "cn", "category": "时政",
      "url": "http://www.chinanews.com.cn/rss/scroll-news.xml", "max_age_hours": 48,
      "require_interest": True},
+    # 国内财经媒体：补充政策解读、机构观点与市场分析
+    {"id": "eastmoney", "name": "东方财富", "region": "cn", "category": "经济",
+     "url": "https://rss.eastmoney.com/rss_partener.xml", "max_age_hours": 48},
 
     {"id": "bbg-economics", "name": "Bloomberg Economics", "region": "global", "category": "经济",
      "url": "https://www.bloomberg.com/feeds/economics/news.rss"},
@@ -189,6 +192,7 @@ SOURCE_PRIORITY = {
     "华尔街见闻": 84,
     "中国新闻网·国际": 82,
     "中国新闻网·即时": 74,
+    "东方财富": 78,
     "澎湃新闻": 66,
     "今日头条": 56,
     "百度热搜": 50,
