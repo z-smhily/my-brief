@@ -105,7 +105,9 @@ CATEGORY_KEYWORDS = [
               "stock", "shares", "index", "nasdaq", "s&p", "dow", "rally", "selloff", "futures",
               "bitcoin", "ethereum", "crypto", "commodity", "oil", "gold", "token"]),
     ("观点", ["观点", "评论", "社论", "专栏", "评论员", "述评", "时评", "深度解读", "深度分析",
-              "opinion", "commentary", "editorial", "columnist", "op-ed", "perspective", "analysis"]),
+              "解读", "答记者问", "吹风会", "专访", "权威访谈", "研判", "点评", "社评", "署名文章",
+              "专家", "首席", "经济学家", "opinion", "commentary", "editorial", "columnist",
+              "op-ed", "perspective", "analysis", "interview"]),
     ("研报", ["研报", "调研", "白皮书", "研究报告", "调查报告", "机构报告", "展望", "预测", "券商",
               "report", "survey", "research", "whitepaper", "outlook", "forecast", "study"]),
     ("经济", ["经济", "宏观", "货币政策", "利率", "通胀", "就业", "GDP", "财政", "央行", "美联储",
@@ -143,6 +145,7 @@ CN_INTEREST_WORDS = [
     "行情", "股价", "指数", "大盘", "收盘", "涨跌", "期货", "原油", "黄金", "比特币",
     "加密货币", "数字资产", "美股", "A股", "港股", "coin", "bitcoin", "crypto",
     "解读", "答记者问", "吹风会", "发布会", "专家", "首席", "新规", "新政", "办法",
+    "专访", "权威访谈", "研判", "点评", "经济学家",
     "意见", "通知", "规划", "方案", "措施", "改革", "开放", "民营", "制造业", "地方债",
 ]
 
