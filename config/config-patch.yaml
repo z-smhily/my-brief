@@ -26,8 +26,20 @@ rss:
     - { id: "bbg-politics", name: "Bloomberg Politics", url: "https://www.bloomberg.com/feeds/politics/news.rss" }
     - { id: "bbg-opinion", name: "Bloomberg Opinion", url: "https://www.bloomberg.com/feeds/bview/news.rss" }
     - { id: "bbg-businessweek", name: "Bloomberg Businessweek", url: "https://www.bloomberg.com/feeds/businessweek/news.rss" }
-    - { id: "reuters-business", name: "Reuters Business", url: "https://feeds.reuters.com/reuters/businessNews" }
+    - { id: "gnews-reuters", name: "Google News / Reuters", url: "https://news.google.com/rss/search?q=when:24h+site:reuters.com&hl=en-US&gl=US&ceid=US:en" }
     - { id: "gnews-bloomberg", name: "Google News / Bloomberg", url: "https://news.google.com/rss/search?q=when:24h+site:bloomberg.com&hl=en-US&gl=US&ceid=US:en" }
+    # 评论员文章与观点
+    - { id: "gnews-opinion", name: "Google News / 评论专栏", url: "https://news.google.com/rss/search?q=when:7d+site:project-syndicate.org&hl=en-US&gl=US&ceid=US:en" }
+    - { id: "gnews-commentary", name: "Google News / Commentary", url: "https://news.google.com/rss/search?q=when:24h+commentary+OR+op-ed+OR+analysis+economy&hl=en-US&gl=US&ceid=US:en" }
+    # 调研报告与机构研究
+    - { id: "gnews-research-en", name: "Google News / 机构报告", url: "https://news.google.com/rss/search?q=when:7d+IMF+report+OR+OECD+outlook+OR+survey&hl=en-US&gl=US&ceid=US:en" }
+    - { id: "gnews-research-cn", name: "Google News / 中文研报", url: "https://news.google.com/rss/search?q=when:7d+研报+OR+调研报告+OR+白皮书&hl=zh-CN&gl=CN&ceid=CN:zh-Hans" }
+    # 股市、加密货币、期货大宗行情
+    - { id: "cointelegraph", name: "Cointelegraph", url: "https://cointelegraph.com/rss" }
+    - { id: "marketwatch", name: "MarketWatch", url: "https://feeds.content.dowjones.io/public/rss/mw_topstories" }
+    - { id: "cnbc-markets", name: "CNBC Markets", url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114" }
+    - { id: "gnews-futures", name: "Google News / 期货大宗", url: "https://news.google.com/rss/search?q=when:24h+futures+OR+commodities+OR+oil+prices&hl=en-US&gl=US&ceid=US:en" }
+    - { id: "gnews-crypto", name: "Google News / 加密货币", url: "https://news.google.com/rss/search?q=when:24h+bitcoin+OR+ethereum+OR+crypto&hl=en-US&gl=US&ceid=US:en" }
 
 # 3. 筛选改为 AI 兴趣模式
 filter:
