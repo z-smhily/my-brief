@@ -48,7 +48,7 @@
     font-size: 12px; cursor: pointer; white-space: nowrap;
   }
   .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .tools { margin-top: 8px; display: flex; justify-content: flex-end; }
+  .tools { margin-top: 8px; display: flex; justify-content: flex-end; gap: 10px; }
   .mini {
     border: none; background: transparent; color: var(--accent);
     font-size: 11px; cursor: pointer; padding: 2px 4px;
@@ -98,7 +98,7 @@
     <div class="meta" id="meta">个人知识简报 · 只列标题与摘要，点击直达原文</div>
     <input class="search" id="q" type="search" placeholder="搜索标题、来源或摘要">
     <div class="tabs" id="tabs"></div>
-    <div class="tools"><button class="mini" id="toggle-en">显示英文原题</button></div>
+    <div class="tools"><button class="mini" id="reload">刷新</button><button class="mini" id="toggle-en">显示英文原题</button></div>
   </div>
 </header>
 
@@ -209,6 +209,26 @@ toggleBtn.onclick = () => {
 document.getElementById("q").addEventListener("input", e => {
   keyword = e.target.value;
   renderList();
+});
+
+document.getElementById("reload").addEventListener("click", () => {
+  const btn = document.getElementById("reload");
+  btn.textContent = "刷新中…";
+  fetch("data.js?t=" + Date.now(), { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then(txt => {
+      new Function(txt)();
+      const fresh = window.BRIEF_DATA || { updated_at: "", items: [] };
+      ITEMS.length = 0;
+      (fresh.items || []).forEach(i => ITEMS.push(i));
+      document.getElementById("notice").textContent = fresh.updated_at
+        ? "数据快照 " + fresh.updated_at + " · 海外标题与摘要已译为中文，点击卡片前往原站阅读全文"
+        : "暂无数据";
+      renderTabs();
+      renderList();
+      btn.textContent = "刷新";
+    })
+    .catch(() => { btn.textContent = "刷新"; location.reload(); });
 });
 
 syncToggle();
