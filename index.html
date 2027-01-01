@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="今日汇总">
+<meta name="theme-color" content="#f6f7f9">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>今日汇总 · 个人知识简报</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #16181d; --sub: #5f6672;
+    --line: #e5e8ee; --accent: #1b5fd9; --accent-soft: #eaf1fe;
+    --tag-cn: #eef3ff; --tag-cn-ink: #2451a8;
+    --tag-global: #eaf6f0; --tag-global-ink: #1d7250;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.55; padding-bottom: 40px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(246,247,249,0.94); backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--line); padding: 14px 0 10px;
+  }
+  .top-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .date { font-size: 12px; color: var(--sub); }
+  .meta { margin-top: 2px; font-size: 12px; color: var(--sub); }
+  .search {
+    margin-top: 12px; width: 100%; height: 36px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); padding: 0 12px; font-size: 13px; color: var(--ink); outline: none;
+  }
+  .search:focus { border-color: var(--accent); }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; border: 1px solid var(--line); background: var(--card);
+    color: var(--sub); border-radius: 999px; padding: 5px 12px;
+    font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tools { margin-top: 8px; display: flex; justify-content: flex-end; }
+  .mini {
+    border: none; background: transparent; color: var(--accent);
+    font-size: 11px; cursor: pointer; padding: 2px 4px;
+  }
+  .orig { font-size: 11px; color: #8b93a1; margin: 6px 0 0; line-height: 1.45; }
+  .notice {
+    margin: 14px 0 10px; padding: 9px 12px;
+    background: var(--accent-soft); border-radius: 10px; font-size: 12px; color: #274a8a;
+  }
+  .section-label {
+    margin: 18px 2px 8px; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-label span { font-size: 11px; font-weight: 400; color: var(--sub); }
+  .card {
+    display: block; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px 14px; margin-bottom: 9px;
+    text-decoration: none; color: inherit; transition: border-color .15s;
+  }
+  .card:hover, .card:active { border-color: var(--accent); }
+  .card.read { opacity: .5; }
+  .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 6px; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 5px; font-weight: 500; }
+  .badge.cn { background: var(--tag-cn); color: var(--tag-cn-ink); }
+  .badge.global { background: var(--tag-global); color: var(--tag-global-ink); }
+  .src { font-size: 11px; color: var(--sub); }
+  .time { margin-left: auto; font-size: 11px; color: var(--sub); }
+  .title { font-size: 15px; font-weight: 600; line-height: 1.45; margin: 0 0 4px; }
+  .desc { font-size: 12px; color: var(--sub); margin: 0; }
+  .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .link-hint { font-size: 11px; color: var(--accent); }
+  footer {
+    margin-top: 22px; padding: 14px 2px; border-top: 1px solid var(--line);
+    font-size: 11px; color: var(--sub); line-height: 1.7;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .empty { padding: 28px 0; text-align: center; font-size: 13px; color: var(--sub); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top-row">
+      <h1>今日汇总</h1>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="meta" id="meta">个人知识简报 · 只列标题与摘要，点击直达原文</div>
+    <input class="search" id="q" type="search" placeholder="搜索标题、来源或摘要">
+    <div class="tabs" id="tabs"></div>
+    <div class="tools"><button class="mini" id="toggle-en">显示英文原题</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="notice" id="notice"></div>
+  <div id="list"></div>
+  <footer>
+    <div>数据管线：<code>collect.py</code> 定时抓取中文热榜 + 彭博/路透 RSS → 关键词与兴趣过滤 → 生成本页 <code>data.js</code>。</div>
+    <div>也可作为 TrendRadar 的前端替代：沿用其 <code>config/</code> 兴趣配置，把结果转换成 <code>ITEMS</code> 字段即可。</div>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+const DATA = window.BRIEF_DATA || { updated_at: "", source_count: 0, items: [] };
+const ITEMS = DATA.items || [];
+const CATS = ["全部", "时政", "经济", "社会", "趋势", "国际"];
+let active = "全部";
+let keyword = "";
+let showOrig = localStorage.getItem("brief-orig") === "1";
+const readSet = new Set(JSON.parse(localStorage.getItem("brief-read") || "[]"));
+
+document.getElementById("date").textContent = new Date().toLocaleDateString("zh-CN", {
+  month: "long", day: "numeric", weekday: "long"
+});
+document.getElementById("notice").textContent = DATA.updated_at
+  ? "数据快照 " + DATA.updated_at + " · 海外标题与摘要已译为中文，点击卡片前往原站阅读全文"
+  : "当前为界面演示数据；配置 AI_API_KEY 运行 collect.py 后自动翻译并替换为真实汇总";
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function renderTabs() {
+  const box = document.getElementById("tabs");
+  box.innerHTML = "";
+  CATS.forEach(c => {
+    const n = c === "全部" ? ITEMS.length : ITEMS.filter(i => i.category === c).length;
+    const b = el("button", "tab" + (c === active ? " on" : ""), c + " " + n);
+    b.onclick = () => { active = c; renderTabs(); renderList(); };
+    box.appendChild(b);
+  });
+}
+
+function renderList() {
+  const box = document.getElementById("list");
+  const kw = keyword.trim().toLowerCase();
+  const list = ITEMS.filter(i =>
+    (active === "全部" || i.category === active) &&
+    (!kw || (i.title + " " + (i.summary || "") + " " + i.source).toLowerCase().includes(kw))
+  );
+  document.getElementById("meta").textContent =
+    "共 " + list.length + " 条 · 只列标题与摘要，点击跳转原文";
+  box.innerHTML = "";
+  if (!list.length) {
+    box.appendChild(el("div", "empty", "没有匹配的内容"));
+    return;
+  }
+  let lastCat = "";
+  list.forEach(i => {
+    if (i.category !== lastCat && active === "全部") {
+      lastCat = i.category;
+      const h = el("div", "section-label", i.category);
+      h.appendChild(el("span", "", list.filter(x => x.category === i.category).length + " 条"));
+      box.appendChild(h);
+    }
+    const a = el("a", "card" + (readSet.has(i.id) ? " read" : ""));
+    a.href = i.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.onclick = () => {
+      readSet.add(i.id);
+      localStorage.setItem("brief-read", JSON.stringify([...readSet]));
+      a.classList.add("read");
+    };
+    const row = el("div", "row");
+    row.appendChild(el("span", "badge " + i.region, i.region === "global" ? "海外·政经" : "中文·热点"));
+    row.appendChild(el("span", "src", i.source));
+    row.appendChild(el("span", "time", i.time || ""));
+    a.appendChild(row);
+    a.appendChild(el("p", "title", i.title_zh || i.title));
+    const desc = i.summary_zh || i.summary || "";
+    if (desc) a.appendChild(el("p", "desc", desc));
+    if (showOrig && (i.title_zh || i.summary_zh)) {
+      a.appendChild(el("p", "orig", i.title + (i.summary ? " — " + i.summary : "")));
+    }
+    const foot = el("div", "foot");
+    foot.appendChild(el("span", "link-hint", "查看原文 →"));
+    a.appendChild(foot);
+    box.appendChild(a);
+  });
+}
+
+const toggleBtn = document.getElementById("toggle-en");
+function syncToggle() {
+  toggleBtn.textContent = showOrig ? "隐藏英文原题" : "显示英文原题";
+}
+toggleBtn.onclick = () => {
+  showOrig = !showOrig;
+  localStorage.setItem("brief-orig", showOrig ? "1" : "0");
+  syncToggle();
+  renderList();
+};
+
+document.getElementById("q").addEventListener("input", e => {
+  keyword = e.target.value;
+  renderList();
+});
+
+syncToggle();
+renderTabs();
+renderList();
+</script>
+</body>
+</html>
