@@ -1,7 +1,7 @@
 {
-  "name": "今日汇总 · 个人知识简报",
-  "short_name": "今日汇总",
-  "description": "只列标题与摘要，点击直达原文的个人新闻汇总",
+  "name": "Z-News · 你的私人简报",
+  "short_name": "Z-News",
+  "description": "只收你关心的事：中文热点 + 海外政经，标题摘要中译，点击直达原文",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
