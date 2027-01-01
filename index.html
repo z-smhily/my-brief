@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="今日汇总">
+<meta name="apple-mobile-web-app-title" content="Z-News">
 <meta name="theme-color" content="#f6f7f9">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>今日汇总 · 个人知识简报</title>
+<title>Z-News · 你的私人简报</title>
 <style>
   :root {
     --bg: #f6f7f9; --card: #ffffff; --ink: #16181d; --sub: #5f6672;
@@ -31,7 +31,8 @@
     border-bottom: 1px solid var(--line); padding: 14px 0 10px;
   }
   .top-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+  .brand-dot { color: var(--accent); margin-left: 1px; }
   .date { font-size: 12px; color: var(--sub); }
   .meta { margin-top: 2px; font-size: 12px; color: var(--sub); }
   .search {
@@ -106,10 +107,10 @@
 <header>
   <div class="wrap">
     <div class="top-row">
-      <h1>今日汇总</h1>
+      <h1>Z-News<span class="brand-dot">.</span></h1>
       <div class="date" id="date"></div>
     </div>
-    <div class="meta" id="meta">个人知识简报 · 只列标题与摘要，点击直达原文</div>
+    <div class="meta" id="meta">只收你关心的事 · 只列标题与摘要，点击直达原文</div>
     <input class="search" id="q" type="search" placeholder="搜索标题、来源或摘要">
     <div class="tabs" id="tabs"></div>
     <div class="tools">
