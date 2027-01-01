@@ -168,12 +168,12 @@ GLOBAL_MAJOR_WORDS = [
 
 # 国内 70% / 海外 30%；国内以官方媒体与政策解读为主，海外只留重大事件
 MAX_CN_PER_CATEGORY = 14
-MAX_GLOBAL_PER_CATEGORY = 3
+MAX_GLOBAL_PER_CATEGORY = 4
 MAX_CN_PER_SOURCE = 6
 MAX_GLOBAL_PER_SOURCE = 2
 GLOBAL_SHARE_MAX = 0.30
 AI_MIN_SCORE_CN = 0.50
-AI_MIN_SCORE_GLOBAL = 0.75
+AI_MIN_SCORE_GLOBAL = 0.65
 MIN_KEEP = 64
 DEFAULT_MAX_AGE_HOURS = 48
 
@@ -591,6 +591,8 @@ def main():
             if idx < len(gl):
                 final.append(gl[idx])
     n_cn = sum(1 for i in final if i["region"] == "cn")
+    n_gl_cand = sum(1 for i in unique if i["region"] != "cn")
+    print(f"[ok] 打分后候选：总 {len(unique)} 条（海外 {n_gl_cand}）")
     print(f"[ok] 板块配额后：共 {len(final)} 条，国内 {n_cn}（{n_cn / max(len(final), 1):.0%}），海外 {len(final) - n_cn}")
 
     # 仅对最终展示的海外条目翻译标题与摘要
