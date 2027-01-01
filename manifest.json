@@ -1,0 +1,16 @@
+{
+  "name": "今日汇总 · 个人知识简报",
+  "short_name": "今日汇总",
+  "description": "只列标题与摘要，点击直达原文的个人新闻汇总",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f9",
+  "theme_color": "#f6f7f9",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
