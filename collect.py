@@ -255,42 +255,59 @@ def ai_score(items, api_key, api_base, model):
         return items
 
 
+def translate_batch(batch, endpoint, api_key, model):
+    """翻译一小批条目，返回 {id: {title_zh, summary_zh}}；异常由调用方处理。"""
+    cand = [{"id": i["id"], "title": i["title"], "summary": i["summary"]} for i in batch]
+    prompt = (
+        "你是新闻翻译助手。把下列英文新闻的标题与摘要准确翻译成中文，"
+        "忠实原意，不增删观点，保留人名、机构名、数字和通用译名。"
+        "只返回 JSON 数组，字段为 id, title_zh, summary_zh。\n"
+        "候选：" + json.dumps(cand, ensure_ascii=False)
+    )
+    body = json.dumps({
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
+    }).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=body, headers={
+        "Authorization": "Bearer " + api_key,
+        "Content-Type": "application/json",
+    })
+    with urllib.request.urlopen(req, timeout=90) as resp:
+        choice = json.loads(resp.read().decode("utf-8"))["choices"][0]
+        if choice.get("finish_reason") == "content_filter":
+            raise RuntimeError("内容审核拦截（content_filter）")
+        content = choice["message"]["content"]
+    rows = json.loads(re.sub(r"^```(?:json)?|```$", "", content.strip()))
+    return {r["id"]: r for r in rows if "id" in r}
+
+
 def translate_items(items, api_key, api_base, model):
-    """只翻译海外条目的标题与摘要，不抓全文；失败时保留英文原文。"""
+    """只翻译海外条目的标题与摘要，不抓全文；分批容错，失败条目保留英文原文。"""
     targets = [i for i in items if i["region"] == "global"]
     if not targets:
         return items
     endpoint = api_base.rstrip("/") + "/chat/completions"
-    try:
-        for start in range(0, len(targets), 20):
-            batch = targets[start:start + 20]
-            cand = [{"id": i["id"], "title": i["title"], "summary": i["summary"]} for i in batch]
-            prompt = (
-                "你是新闻翻译助手。把下列英文新闻的标题与摘要准确翻译成中文，"
-                "忠实原意，不增删观点，保留人名、机构名、数字和通用译名。"
-                "只返回 JSON 数组，字段为 id, title_zh, summary_zh。\n"
-                "候选：" + json.dumps(cand, ensure_ascii=False)
-            )
-            body = json.dumps({
-                "model": model,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0,
-            }).encode("utf-8")
-            req = urllib.request.Request(endpoint, data=body, headers={
-                "Authorization": "Bearer " + api_key,
-                "Content-Type": "application/json",
-            })
-            with urllib.request.urlopen(req, timeout=90) as resp:
-                content = json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
-            rows = json.loads(re.sub(r"^```(?:json)?|```$", "", content.strip()))
-            by_id = {r["id"]: r for r in rows if "id" in r}
+    ok_count = 0
+    for start in range(0, len(targets), 5):
+        batch = targets[start:start + 5]
+        try:
+            by_id = translate_batch(batch, endpoint, api_key, model)
+        except Exception as e:
+            # 整批被拦截或解析失败时，拆成单条重试，避免连坐
+            by_id = {}
             for i in batch:
-                r = by_id.get(i["id"], {})
-                i["title_zh"] = r.get("title_zh") or i["title"]
-                i["summary_zh"] = r.get("summary_zh") or i["summary"]
-        print(f"[ok] 已翻译 {len(targets)} 条海外标题与摘要")
-    except Exception as e:
-        print(f"[warn] 翻译失败，保留英文原文: {e}", file=sys.stderr)
+                try:
+                    by_id.update(translate_batch([i], endpoint, api_key, model))
+                except Exception as e2:
+                    print(f"[warn] 跳过翻译 {i['id']}: {e2}", file=sys.stderr)
+        for i in batch:
+            r = by_id.get(i["id"], {})
+            if r.get("title_zh"):
+                ok_count += 1
+            i["title_zh"] = r.get("title_zh") or i["title"]
+            i["summary_zh"] = r.get("summary_zh") or i["summary"]
+    print(f"[ok] 已翻译 {ok_count}/{len(targets)} 条海外标题与摘要")
     return items
 
 
