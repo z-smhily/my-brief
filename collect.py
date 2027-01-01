@@ -137,6 +137,8 @@ MAX_PER_SOURCE = 5
 
 
 def fetch(url, timeout=12):
+    # URL 查询词可能含中文（如中文研报源），需转成 %XX 才能交给 urllib
+    url = urllib.parse.quote(url, safe=":/?&=%+.,;@#$*()[]_-~!")
     req = urllib.request.Request(url, headers={
         "User-Agent": UA,
         "Accept": "application/rss+xml, application/xml, application/json, text/xml, */*",
@@ -254,43 +256,55 @@ def read_hotlist(platform):
     return out
 
 
+def call_llm_json(endpoint, api_key, model, prompt, timeout=60):
+    """调用 OpenAI 兼容接口并要求返回 JSON 数组，异常由调用方处理。"""
+    body = json.dumps({
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
+    }).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=body, headers={
+        "Authorization": "Bearer " + api_key,
+        "Content-Type": "application/json",
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        choice = json.loads(resp.read().decode("utf-8"))["choices"][0]
+        reason = choice.get("finish_reason")
+        if reason in ("content_filter", "length"):
+            raise RuntimeError("模型输出异常：" + str(reason))
+        content = choice["message"]["content"]
+    return json.loads(re.sub(r"^```(?:json)?|```$", "", content.strip()))
+
+
 def ai_score(items, api_key, api_base, model):
-    """可选的 AI 兴趣打分，失败时自动回退规则结果。"""
-    try:
-        endpoint = api_base.rstrip("/") + "/chat/completions"
-        profile = Path(__file__).with_name("config") / "ai_interests.txt"
-        interests = profile.read_text(encoding="utf-8") if profile.exists() else "政治、经济、社会、趋势、国际局势"
-        cand = [{"id": i["id"], "title": i["title"], "summary": i["summary"][:120]} for i in items]
-        cat_names = "/".join(c for c, _ in CATEGORY_KEYWORDS)
+    """可选的 AI 兴趣打分，分批调用，单批失败回退规则结果。"""
+    endpoint = api_base.rstrip("/") + "/chat/completions"
+    profile = Path(__file__).with_name("config") / "ai_interests.txt"
+    interests = profile.read_text(encoding="utf-8") if profile.exists() else "政治、经济、社会、趋势、国际局势"
+    cat_names = "/".join(c for c, _ in CATEGORY_KEYWORDS)
+    valid_cats = {c for c, _ in CATEGORY_KEYWORDS}
+    result = []
+    for start in range(0, len(items), 50):
+        batch = items[start:start + 50]
+        cand = [{"id": i["id"], "title": i["title"], "summary": (i["summary"] or "")[:120]} for i in batch]
         prompt = ("你是个人新闻筛选助手。根据用户兴趣，给每条新闻打 0-1 的相关度分数并归入"
                   "「" + cat_names + "」之一，只返回 JSON 数组，字段为 id, score, category。\n"
                   "兴趣：" + interests[:1500] + "\n候选：" + json.dumps(cand, ensure_ascii=False))
-        body = json.dumps({
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0,
-        }).encode("utf-8")
-        req = urllib.request.Request(endpoint, data=body, headers={
-            "Authorization": "Bearer " + api_key,
-            "Content-Type": "application/json",
-        })
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            content = json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
-        scores = json.loads(re.sub(r"^```(?:json)?|```$", "", content.strip()))
-        by_id = {s["id"]: s for s in scores if "id" in s}
-        result = []
-        for i in items:
+        try:
+            scores = call_llm_json(endpoint, api_key, model, prompt)
+            by_id = {s["id"]: s for s in scores if "id" in s}
+        except Exception as e:
+            print(f"[warn] AI 打分第 {start // 50 + 1} 批回退规则: {e}", file=sys.stderr)
+            result.extend(batch)
+            continue
+        for i in batch:
             s = by_id.get(i["id"])
-            if s and float(s.get("score", 0)) >= 0.6:
-                new_cat = s.get("category", "")
-                if new_cat in [c for c, _ in CATEGORY_KEYWORDS]:
-                    i["category"] = new_cat
+            if not s or float(s.get("score", 0)) >= 0.6:
+                if s and s.get("category") in valid_cats:
+                    i["category"] = s["category"]
                 result.append(i)
-        print(f"[ok] AI 打分保留 {len(result)}/{len(items)} 条")
-        return result
-    except Exception as e:
-        print(f"[warn] AI 打分失败，回退规则过滤: {e}", file=sys.stderr)
-        return items
+    print(f"[ok] AI 打分保留 {len(result)}/{len(items)} 条")
+    return result
 
 
 def translate_batch(batch, endpoint, api_key, model):
@@ -302,21 +316,7 @@ def translate_batch(batch, endpoint, api_key, model):
         "只返回 JSON 数组，字段为 id, title_zh, summary_zh。\n"
         "候选：" + json.dumps(cand, ensure_ascii=False)
     )
-    body = json.dumps({
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0,
-    }).encode("utf-8")
-    req = urllib.request.Request(endpoint, data=body, headers={
-        "Authorization": "Bearer " + api_key,
-        "Content-Type": "application/json",
-    })
-    with urllib.request.urlopen(req, timeout=90) as resp:
-        choice = json.loads(resp.read().decode("utf-8"))["choices"][0]
-        if choice.get("finish_reason") == "content_filter":
-            raise RuntimeError("内容审核拦截（content_filter）")
-        content = choice["message"]["content"]
-    rows = json.loads(re.sub(r"^```(?:json)?|```$", "", content.strip()))
+    rows = call_llm_json(endpoint, api_key, model, prompt, timeout=90)
     return {r["id"]: r for r in rows if "id" in r}
 
 
