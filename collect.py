@@ -168,9 +168,9 @@ GLOBAL_MAJOR_WORDS = [
 
 # 国内 70% / 海外 30%；国内以官方媒体与政策解读为主，海外只留重大事件
 MAX_CN_PER_CATEGORY = 14
-MAX_GLOBAL_PER_CATEGORY = 5
+MAX_GLOBAL_PER_CATEGORY = 8
 MAX_CN_PER_SOURCE = 6
-MAX_GLOBAL_PER_SOURCE = 3
+MAX_GLOBAL_PER_SOURCE = 4
 GLOBAL_SHARE_MAX = 0.30
 AI_MIN_SCORE_CN = 0.50
 AI_MIN_SCORE_GLOBAL = 0.65
@@ -305,7 +305,8 @@ def read_rss(feed):
             if feed.get("require_interest") and not any(
                     w.lower() in title.lower() for w in CN_INTEREST_WORDS):
                 continue
-            cat = classify(title, summary, feed["category"])
+            cat = (feed["category"] if feed["category"] in ("观点", "研报")
+                   else classify(title, summary, feed["category"]))
             out.append({
                 "id": feed["id"] + "-" + hashlib.md5(norm_key(title).encode("utf-8")).hexdigest()[:12],
                 "category": cat,
@@ -447,8 +448,6 @@ def ai_score(items, api_key, api_base, model):
             continue
         for i in batch:
             s = by_id.get(i["id"])
-            if s and s.get("category") in valid_cats:
-                i["category"] = s["category"]
             if not s:
                 scored.append((0.6, 0.0, i))
                 continue
