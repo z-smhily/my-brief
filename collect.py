@@ -39,7 +39,7 @@ RSS_FEEDS = [
      "url": "https://www.bloomberg.com/feeds/markets/news.rss"},
     {"id": "bbg-politics", "name": "Bloomberg Politics", "region": "global", "category": "时政",
      "url": "https://www.bloomberg.com/feeds/politics/news.rss"},
-    {"id": "bbg-opinion", "name": "Bloomberg Opinion", "region": "global", "category": "经济",
+    {"id": "bbg-opinion", "name": "Bloomberg Opinion", "region": "global", "category": "观点",
      "url": "https://www.bloomberg.com/feeds/bview/news.rss"},
     {"id": "bbg-businessweek", "name": "Bloomberg Businessweek", "region": "global", "category": "趋势",
      "url": "https://www.bloomberg.com/feeds/businessweek/news.rss"},
@@ -47,6 +47,30 @@ RSS_FEEDS = [
      "url": "https://news.google.com/rss/search?q=when:24h+site:reuters.com&hl=en-US&gl=US&ceid=US:en"},
     {"id": "gnews-bloomberg", "name": "Google News / Bloomberg", "region": "global", "category": "经济",
      "url": "https://news.google.com/rss/search?q=when:24h+site:bloomberg.com&hl=en-US&gl=US&ceid=US:en"},
+
+    # 评论员 / 观点文章
+    {"id": "gnews-opinion", "name": "Google News / 评论专栏", "region": "global", "category": "观点",
+     "url": "https://news.google.com/rss/search?q=when:7d+site:project-syndicate.org&hl=en-US&gl=US&ceid=US:en"},
+    {"id": "gnews-commentary", "name": "Google News / Commentary", "region": "global", "category": "观点",
+     "url": "https://news.google.com/rss/search?q=when:24h+commentary+OR+op-ed+OR+analysis+economy&hl=en-US&gl=US&ceid=US:en"},
+
+    # 调研报告 / 机构研究
+    {"id": "gnews-research-en", "name": "Google News / 机构报告", "region": "global", "category": "研报",
+     "url": "https://news.google.com/rss/search?q=when:7d+IMF+report+OR+OECD+outlook+OR+survey&hl=en-US&gl=US&ceid=US:en"},
+    {"id": "gnews-research-cn", "name": "Google News / 中文研报", "region": "cn", "category": "研报",
+     "url": "https://news.google.com/rss/search?q=when:7d+研报+OR+调研报告+OR+白皮书&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"},
+
+    # 股市 / 加密货币 / 期货大宗行情
+    {"id": "cointelegraph", "name": "Cointelegraph", "region": "global", "category": "行情",
+     "url": "https://cointelegraph.com/rss"},
+    {"id": "marketwatch", "name": "MarketWatch", "region": "global", "category": "行情",
+     "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"},
+    {"id": "cnbc-markets", "name": "CNBC Markets", "region": "global", "category": "行情",
+     "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"},
+    {"id": "gnews-futures", "name": "Google News / 期货大宗", "region": "global", "category": "行情",
+     "url": "https://news.google.com/rss/search?q=when:24h+futures+OR+commodities+OR+oil+prices&hl=en-US&gl=US&ceid=US:en"},
+    {"id": "gnews-crypto", "name": "Google News / 加密货币", "region": "global", "category": "行情",
+     "url": "https://news.google.com/rss/search?q=when:24h+bitcoin+OR+ethereum+OR+crypto&hl=en-US&gl=US&ceid=US:en"},
 ]
 
 # 中文热榜：必须命中兴趣词才保留，避免娱乐化噪音
@@ -60,8 +84,16 @@ HOTLIST_PLATFORMS = [
     {"id": "weibo", "name": "微博", "domain": "weibo.com"},
 ]
 
-# 兴趣词与板块映射（按优先级从上到下匹配）
+# 兴趣词与板块映射（按优先级从上到下匹配；细分板块放在前面优先命中）
 CATEGORY_KEYWORDS = [
+    ("行情", ["行情", "股价", "美股", "A股", "港股", "指数", "大盘", "收盘", "开盘", "涨停",
+              "期货", "原油", "黄金", "比特币", "以太坊", "加密货币", "数字资产", "币圈", "大宗商品",
+              "stock", "shares", "index", "nasdaq", "s&p", "dow", "rally", "selloff", "futures",
+              "bitcoin", "ethereum", "crypto", "commodity", "oil", "gold", "token"]),
+    ("观点", ["观点", "评论", "社论", "专栏", "评论员", "述评", "时评", "深度解读", "深度分析",
+              "opinion", "commentary", "editorial", "columnist", "op-ed", "perspective", "analysis"]),
+    ("研报", ["研报", "调研", "白皮书", "研究报告", "调查报告", "机构报告", "展望", "预测", "券商",
+              "report", "survey", "research", "whitepaper", "outlook", "forecast", "study"]),
     ("经济", ["经济", "宏观", "货币政策", "利率", "通胀", "就业", "GDP", "财政", "央行", "美联储",
               "市场", "股市", "债市", "汇率", "贸易", "关税", "出口", "进口", "消费", "产业",
               "economy", "inflation", "rates", "fed", "market", "stocks", "tariff", "trade",
@@ -93,6 +125,9 @@ CN_INTEREST_WORDS = [
     "政策", "经济", "宏观", "市场", "央行", "利率", "通胀", "就业", "财政", "贸易", "关税",
     "国际", "全球", "局势", "外交", "冲突", "能源", "社会", "民生", "教育", "医疗", "人口",
     "趋势", "报告", "消费", "科技", "AI", "产业", "监管", "楼市", "股市", "安全", "气候",
+    "观点", "评论", "社论", "专栏", "研报", "调研", "白皮书", "券商", "展望", "预测",
+    "行情", "股价", "指数", "大盘", "收盘", "涨跌", "期货", "原油", "黄金", "比特币",
+    "加密货币", "数字资产", "美股", "A股", "港股", "coin", "bitcoin", "crypto",
 ]
 
 # 中文热点优先，给中文与海外分别设配额，避免海外 RSS 挤占中文热榜名额
@@ -226,8 +261,9 @@ def ai_score(items, api_key, api_base, model):
         profile = Path(__file__).with_name("config") / "ai_interests.txt"
         interests = profile.read_text(encoding="utf-8") if profile.exists() else "政治、经济、社会、趋势、国际局势"
         cand = [{"id": i["id"], "title": i["title"], "summary": i["summary"][:120]} for i in items]
+        cat_names = "/".join(c for c, _ in CATEGORY_KEYWORDS)
         prompt = ("你是个人新闻筛选助手。根据用户兴趣，给每条新闻打 0-1 的相关度分数并归入"
-                  "「时政/经济/社会/趋势/国际」之一，只返回 JSON 数组，字段为 id, score, category。\n"
+                  "「" + cat_names + "」之一，只返回 JSON 数组，字段为 id, score, category。\n"
                   "兴趣：" + interests[:1500] + "\n候选：" + json.dumps(cand, ensure_ascii=False))
         body = json.dumps({
             "model": model,
@@ -246,7 +282,9 @@ def ai_score(items, api_key, api_base, model):
         for i in items:
             s = by_id.get(i["id"])
             if s and float(s.get("score", 0)) >= 0.6:
-                i["category"] = s.get("category", i["category"])
+                new_cat = s.get("category", "")
+                if new_cat in [c for c, _ in CATEGORY_KEYWORDS]:
+                    i["category"] = new_cat
                 result.append(i)
         print(f"[ok] AI 打分保留 {len(result)}/{len(items)} 条")
         return result
@@ -344,7 +382,7 @@ def main():
     for i in unique:
         buckets.setdefault(i["category"], []).append(i)
     final = []
-    for cat in ["时政", "经济", "社会", "趋势", "国际"]:
+    for cat, _ in CATEGORY_KEYWORDS:
         picked = {"cn": [], "global": []}
         per_source = {}
         for i in buckets.get(cat, []):
